@@ -1,0 +1,508 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>上司を避け続けるゲーム</title>
+
+  <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-8398161859137802"
+    crossorigin="anonymous"></script>
+
+  <style>
+    body {
+      margin: 0;
+      font-family: system-ui, sans-serif;
+      background: #f4f6fb;
+      color: #222;
+    }
+
+    header {
+      background: linear-gradient(135deg, #263238, #455a64);
+      color: white;
+      text-align: center;
+      padding: 24px 12px;
+    }
+
+    .ad-area {
+      max-width: 900px;
+      margin: 16px auto;
+      padding: 8px;
+      background: #fff;
+      border-radius: 12px;
+      text-align: center;
+    }
+
+    .game {
+      max-width: 760px;
+      margin: 20px auto;
+      background: white;
+      border-radius: 18px;
+      padding: 24px;
+      box-shadow: 0 8px 24px rgba(0,0,0,.12);
+    }
+
+    .status {
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 18px;
+      font-weight: bold;
+      flex-wrap: wrap;
+    }
+
+    .office {
+      font-size: 64px;
+      text-align: center;
+      margin: 10px 0;
+    }
+
+    .question {
+      font-size: 20px;
+      font-weight: bold;
+      line-height: 1.6;
+      margin: 18px 0;
+    }
+
+    .choices {
+      display: grid;
+      gap: 12px;
+    }
+
+    button {
+      border: none;
+      padding: 14px;
+      border-radius: 12px;
+      background: #eceff1;
+      font-size: 16px;
+      cursor: pointer;
+      transition: .2s;
+      text-align: left;
+    }
+
+    button:hover {
+      background: #cfd8dc;
+      transform: translateY(-2px);
+    }
+
+    button:disabled {
+      cursor: not-allowed;
+      opacity: .8;
+    }
+
+    .result {
+      margin-top: 18px;
+      padding: 14px;
+      border-radius: 12px;
+      font-weight: bold;
+      line-height: 1.6;
+      display: none;
+    }
+
+    .good {
+      background: #e8f5e9;
+      color: #1b5e20;
+    }
+
+    .bad {
+      background: #ffebee;
+      color: #b71c1c;
+    }
+
+    .ending {
+      text-align: center;
+      display: none;
+    }
+
+    .restart {
+      margin-top: 20px;
+      background: #263238;
+      color: white;
+      text-align: center;
+    }
+
+    @media (max-width: 600px) {
+      .game {
+        margin: 12px;
+        padding: 18px;
+      }
+
+      .office {
+        font-size: 48px;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <header>
+    <h1>上司を避け続けるゲーム</h1>
+    <p>無茶振り・会議・雑談トラップを回避せよ！</p>
+  </header>
+
+  <div class="ad-area">
+    <ins class="adsbygoogle"
+      style="display:block"
+      data-ad-client="ca-pub-8398161859137802"
+      data-ad-slot="5599163841"
+      data-ad-format="auto"
+      data-full-width-responsive="true"></ins>
+    <script>
+      (adsbygoogle = window.adsbygoogle || []).push({});
+    </script>
+  </div>
+
+  <main class="game">
+    <div class="status">
+      <div>問題：<span id="count">1</span> / <span id="total"></span></div>
+      <div>回避ポイント：<span id="score">0</span></div>
+      <div>残り体力：<span id="life">3</span></div>
+    </div>
+
+    <div class="office" id="icon">🏢</div>
+
+    <div class="question" id="question"></div>
+
+    <div class="choices" id="choices"></div>
+
+    <div class="result" id="result"></div>
+
+    <div class="ending" id="ending">
+      <h2 id="endingTitle"></h2>
+      <p id="endingText"></p>
+      <button class="restart" onclick="restartGame()">もう一度プレイする</button>
+    </div>
+  </main>
+
+  <script>
+    const questions = [
+      {
+        q: "朝イチで上司が『ちょっといい？』と近づいてきた！",
+        choices: [
+          "資料を抱えて『会議室に向かいます！』と移動する",
+          "目を合わせて立ち止まる",
+          "その場でスマホを見る"
+        ],
+        answer: 0,
+        good: "自然な移動で回避成功！",
+        bad: "捕まりました。朝から30分の雑談です。"
+      },
+      {
+        q: "上司が『今日中にこれ頼める？』と大量資料を持ってきた！",
+        choices: [
+          "現在のタスク一覧を見せて優先順位を確認する",
+          "何も聞かずに全部引き受ける",
+          "聞こえないふりをする"
+        ],
+        answer: 0,
+        good: "優先順位確認で無茶振りを回避！",
+        bad: "仕事が雪だるま式に増えました。"
+      },
+      {
+        q: "エレベーターで上司と2人きりになりそう！",
+        choices: [
+          "『忘れ物しました』と言って一度戻る",
+          "一緒に乗る",
+          "急に走り出す"
+        ],
+        answer: 0,
+        good: "自然な忘れ物作戦で回避！",
+        bad: "密室で週末の予定を聞かれました。"
+      },
+      {
+        q: "昼休みに上司が同じ店へ向かっている！",
+        choices: [
+          "コンビニに寄るふりをしてルート変更",
+          "真後ろを歩く",
+          "大声で挨拶する"
+        ],
+        answer: 0,
+        good: "ランチ同行を回避！",
+        bad: "昼休みが仕事相談タイムになりました。"
+      },
+      {
+        q: "上司がチャットで『今どこ？』と送ってきた！",
+        choices: [
+          "『資料確認中です。戻り次第対応します』と返す",
+          "既読無視する",
+          "『逃げています』と返す"
+        ],
+        answer: 0,
+        good: "仕事感を出して安全回避！",
+        bad: "追加確認メッセージが連続で来ました。"
+      },
+      {
+        q: "会議室前で上司が手招きしている！",
+        choices: [
+          "『別件の確認後に伺います』と伝える",
+          "吸い寄せられるように入る",
+          "全力で逆走する"
+        ],
+        answer: 0,
+        good: "時間差作戦で回避成功！",
+        bad: "予定外会議に参加決定です。"
+      },
+      {
+        q: "退勤直前に上司が席へ向かってきた！",
+        choices: [
+          "PCを閉じて『本日は失礼します』と先に宣言",
+          "座ったまま待つ",
+          "画面を暗くして寝たふり"
+        ],
+        answer: 0,
+        good: "退勤宣言で逃げ切り！",
+        bad: "『5分だけ』が1時間になりました。"
+      },
+      {
+        q: "上司が『飲みに行くぞ』と言い出した！",
+        choices: [
+          "『今日は予定がありまして』と即答する",
+          "迷った顔をする",
+          "財布を隠す"
+        ],
+        answer: 0,
+        good: "即答で誘いを回避！",
+        bad: "なぜか幹事にされました。"
+      },
+      {
+        q: "コピー機の前で上司に遭遇！",
+        choices: [
+          "『急ぎの印刷なので先に失礼します』と短く済ませる",
+          "雑談を始める",
+          "紙詰まりのふりをする"
+        ],
+        answer: 0,
+        good: "短時間対応で回避！",
+        bad: "昔話が始まりました。"
+      },
+      {
+        q: "上司が『このあと空いてる？』と聞いてきた！",
+        choices: [
+          "『何時までの件でしょうか？』と時間を確認する",
+          "『空いてます！』と言う",
+          "無言で首を振る"
+        ],
+        answer: 0,
+        good: "時間確認で拘束を防いだ！",
+        bad: "予定が全部埋まりました。"
+      },
+      {
+        q: "上司が資料の山を持って歩いている！",
+        choices: [
+          "目立たないよう別ルートで移動",
+          "『手伝います！』と叫ぶ",
+          "資料を見つめる"
+        ],
+        answer: 0,
+        good: "安全な別ルートで回避！",
+        bad: "資料整理係に任命されました。"
+      },
+      {
+        q: "上司があなたの席の後ろに立っている！",
+        choices: [
+          "画面を仕事資料にして『確認中です』と言う",
+          "慌ててタブを全部閉じる",
+          "固まる"
+        ],
+        answer: 0,
+        good: "自然な仕事モードで回避！",
+        bad: "画面チェックが始まりました。"
+      },
+      {
+        q: "朝礼後、上司がこちらを見ている！",
+        choices: [
+          "すぐにメモを取りながら移動する",
+          "見つめ返す",
+          "手を振る"
+        ],
+        answer: 0,
+        good: "忙しい雰囲気で回避！",
+        bad: "呼び止められました。"
+      },
+      {
+        q: "上司が『若手の意見を聞きたい』と言っている！",
+        choices: [
+          "要点だけ短く答えて次の人に回す",
+          "長く話す",
+          "完全に沈黙する"
+        ],
+        answer: 0,
+        good: "短く答えて無事脱出！",
+        bad: "追加で発表担当になりました。"
+      },
+      {
+        q: "上司があなたの予定表を見ている！",
+        choices: [
+          "タスク名を具体的に入れておく",
+          "全部空白にする",
+          "予定名を『逃亡』にする"
+        ],
+        answer: 0,
+        good: "予定が詰まって見えて回避！",
+        bad: "空き時間を全部押さえられました。"
+      },
+      {
+        q: "廊下の角から上司の声が聞こえる！",
+        choices: [
+          "給湯室へ自然に方向転換",
+          "声の方へ進む",
+          "その場でしゃがむ"
+        ],
+        answer: 0,
+        good: "方向転換で回避成功！",
+        bad: "ばったり遭遇しました。"
+      },
+      {
+        q: "上司が『休日って何してるの？』と聞いてきた！",
+        choices: [
+          "『家の用事が多いです』とぼかす",
+          "予定を細かく話す",
+          "『会社のことを考えています』と言う"
+        ],
+        answer: 0,
+        good: "深掘りされにくい回答で回避！",
+        bad: "休日イベントに誘われました。"
+      },
+      {
+        q: "上司が『この資料、軽く直して』と言った！",
+        choices: [
+          "修正範囲と締切を確認する",
+          "全部作り直す",
+          "放置する"
+        ],
+        answer: 0,
+        good: "範囲確認で作業爆増を防いだ！",
+        bad: "全面改修になりました。"
+      },
+      {
+        q: "上司が雑談モードに入った！",
+        choices: [
+          "時計を見て『次の作業に戻ります』と言う",
+          "相づちを全力で打つ",
+          "話題を広げる"
+        ],
+        answer: 0,
+        good: "自然に会話を切り上げた！",
+        bad: "雑談延長戦に突入しました。"
+      },
+      {
+        q: "上司が『いい経験になるから』と言ってきた！",
+        choices: [
+          "目的と作業量を確認する",
+          "即OKする",
+          "遠くを見る"
+        ],
+        answer: 0,
+        good: "経験という名の無限タスクを回避！",
+        bad: "謎プロジェクトに参加決定です。"
+      }
+    ];
+
+    let current = 0;
+    let score = 0;
+    let life = 3;
+    let locked = false;
+
+    const total = questions.length;
+    document.getElementById("total").textContent = total;
+
+    function showQuestion() {
+      locked = false;
+
+      if (current >= total || life <= 0) {
+        showEnding();
+        return;
+      }
+
+      const q = questions[current];
+      document.getElementById("count").textContent = current + 1;
+      document.getElementById("score").textContent = score;
+      document.getElementById("life").textContent = life;
+      document.getElementById("question").textContent = q.q;
+      document.getElementById("result").style.display = "none";
+
+      const choices = document.getElementById("choices");
+      choices.innerHTML = "";
+
+      q.choices.forEach((text, index) => {
+        const btn = document.createElement("button");
+        btn.textContent = text;
+        btn.onclick = () => answer(index);
+        choices.appendChild(btn);
+      });
+    }
+
+    function answer(index) {
+      if (locked) return;
+      locked = true;
+
+      const q = questions[current];
+      const result = document.getElementById("result");
+      const buttons = document.querySelectorAll("button");
+
+      buttons.forEach(btn => btn.disabled = true);
+
+      if (index === q.answer) {
+        score += 10;
+        result.textContent = "✅ " + q.good;
+        result.className = "result good";
+        document.getElementById("icon").textContent = "🏃‍♂️💨";
+      } else {
+        life--;
+        result.textContent = "❌ " + q.bad;
+        result.className = "result bad";
+        document.getElementById("icon").textContent = "👔⚡";
+      }
+
+      result.style.display = "block";
+      document.getElementById("score").textContent = score;
+      document.getElementById("life").textContent = life;
+
+      setTimeout(() => {
+        current++;
+        document.getElementById("icon").textContent = "🏢";
+        showQuestion();
+      }, 1200);
+    }
+
+    function showEnding() {
+      document.getElementById("question").style.display = "none";
+      document.getElementById("choices").style.display = "none";
+      document.getElementById("result").style.display = "none";
+      document.getElementById("icon").textContent = life > 0 ? "🎉" : "💼";
+
+      const ending = document.getElementById("ending");
+      const title = document.getElementById("endingTitle");
+      const text = document.getElementById("endingText");
+
+      ending.style.display = "block";
+
+      if (life <= 0) {
+        title.textContent = "ゲームオーバー";
+        text.textContent = `上司に捕まりすぎました。スコアは ${score} 点です。`;
+      } else if (score >= 170) {
+        title.textContent = "完全回避マスター！";
+        text.textContent = `スコアは ${score} 点。あなたは職場の忍者です。`;
+      } else if (score >= 120) {
+        title.textContent = "かなり上手に回避！";
+        text.textContent = `スコアは ${score} 点。危ない場面もありましたが逃げ切りました。`;
+      } else {
+        title.textContent = "なんとか退勤成功！";
+        text.textContent = `スコアは ${score} 点。次はもっと自然に避けましょう。`;
+      }
+    }
+
+    function restartGame() {
+      current = 0;
+      score = 0;
+      life = 3;
+      document.getElementById("question").style.display = "block";
+      document.getElementById("choices").style.display = "grid";
+      document.getElementById("ending").style.display = "none";
+      document.getElementById("icon").textContent = "🏢";
+      showQuestion();
+    }
+
+    showQuestion();
+  </script>
+</body>
+</html>
